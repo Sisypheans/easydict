@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="8dp">
+
+    <TextView
+        style="@style/FieldLabel"
+        android:text="@string/tts_baidu_api_key" />
+
+    <EditText
+        android:id="@+id/baiduApiKeyInput"
+        style="@style/FieldInput"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:maxLines="1" />
+
+    <TextView
+        style="@style/FieldLabel"
+        android:text="@string/tts_baidu_secret_key" />
+
+    <EditText
+        android:id="@+id/baiduSecretKeyInput"
+        style="@style/FieldInput"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:maxLines="1" />
+
+    <TextView
+        style="@style/FieldLabel"
+        android:text="@string/tts_baidu_per" />
+
+    <EditText
+        android:id="@+id/baiduPerInput"
+        style="@style/FieldInput"
+        android:hint="@string/tts_baidu_per_hint"
+        android:importantForAutofill="no"
+        android:inputType="number"
+        android:maxLines="1" />
+</LinearLayout>

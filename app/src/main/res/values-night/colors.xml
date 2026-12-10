@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#E7E8EA</color>
+    <color name="ink_soft">#C6C9CE</color>
+    <color name="secondary">#9AA0A9</color>
+    <color name="hint">#6E737C</color>
+    <color name="accent">#6FA0FF</color>
+    <color name="accent_soft">#1E2B42</color>
+    <color name="surface">#101114</color>
+    <color name="field">#1B1D21</color>
+    <color name="divider">#26282D</color>
+    <color name="danger">#FF6B6F</color>
+    <color name="danger_soft">#3A1F21</color>
+    <color name="success">#4CC38A</color>
+    <color name="success_soft">#16301F</color>
+    <color name="scrim">#000000</color>
+    <color name="overlay_scrim">#CC000000</color>
+</resources>

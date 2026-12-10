@@ -1,0 +1,19 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+app/build
+
+# 签名密钥库（含私钥，不要提交）
+/keystore/
+*.jks
+*.keystore
+
+# 本地签名密码与机器相关配置（不要提交）
+/gradle.properties
