@@ -17,3 +17,7 @@ app/build
 
 # 本地签名密码与机器相关配置（不要提交）
 /gradle.properties
+
+# 本地网站预览与 HTML 分享包
+/website/
+/.trae-html-share-packages/
