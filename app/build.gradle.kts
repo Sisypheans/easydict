@@ -3,6 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+/** 版本号遵循语义化版本（SemVer）：MAJOR.MINOR.PATCH，versionCode 单调递增。 */
+val appVersionName = "1.2.0"
+
 android {
     namespace = "com.easydict"
     compileSdk = 36
@@ -11,8 +14,8 @@ android {
         applicationId = "com.easydict"
         minSdk = 26
         targetSdk = 34
-        versionCode = 25
-        versionName = "1.1.0"
+        versionCode = 26
+        versionName = appVersionName
     }
 
     signingConfigs {
@@ -50,6 +53,17 @@ android {
                 showStandardStreams = true
                 events("passed", "failed", "skipped")
             }
+        }
+    }
+}
+
+// 产物命名遵循「应用名-版本号-构建类型」惯例，例如 EasyDict-1.2.0-release.apk
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            (output as? com.android.build.api.variant.impl.VariantOutputImpl)
+                ?.outputFileName
+                ?.set("EasyDict-$appVersionName-${variant.buildType}.apk")
         }
     }
 }
