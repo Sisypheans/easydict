@@ -614,6 +614,7 @@ class MainActivity : AppCompatActivity() {
         if (now - AppPrefs.lastUpdateCheck(this) < UPDATE_CHECK_INTERVAL) return
         AppPrefs.setLastUpdateCheck(this, now)
         UpdateManager.check(this) { result ->
+            if (isFinishing || isDestroyed) return@check
             if (result is UpdateManager.Result.Available) {
                 UpdateUi.show(this, result.info)
             }
