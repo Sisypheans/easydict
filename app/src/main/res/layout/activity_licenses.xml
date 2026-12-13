@@ -52,7 +52,6 @@
             android:paddingEnd="20dp"
             android:paddingBottom="28dp"
             android:textColor="@color/ink"
-            android:textIsSelectable="true"
             android:textSize="14sp" />
     </ScrollView>
 </LinearLayout>
