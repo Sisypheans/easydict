@@ -67,7 +67,11 @@ RELEASE_KEY_PASSWORD=******
 
 ### 开源协议
 
-[MIT License](LICENSE)
+[GNU General Public License v3.0](LICENSE)（GPL-3.0）
+
+Copyright (C) 2026 Sisypheans
+
+本程序是自由软件：你可以依照自由软件基金会发布的 GNU 通用公共许可证（第 3 版或你选择的任何更新版本）的条款重新发布和/或修改它。本程序基于“有用”的目的发布，但**不提供任何担保**，甚至不提供适销性或特定用途适用性的默示担保。详见 [LICENSE](LICENSE)。
 
 ### 第三方组件
 
@@ -137,4 +141,8 @@ The app compares the release tag with its `versionName`, downloads the APK, and 
 
 ### License
 
-[MIT License](LICENSE)
+[GNU General Public License v3.0](LICENSE) (GPL-3.0)
+
+Copyright (C) 2026 Sisypheans
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. This program is distributed in the hope that it will be useful, but **WITHOUT ANY WARRANTY**; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for details.

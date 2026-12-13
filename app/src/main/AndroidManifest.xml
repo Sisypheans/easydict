@@ -58,6 +58,11 @@
             android:exported="false"
             android:parentActivityName=".MainActivity" />
 
+        <activity
+            android:name=".LicensesActivity"
+            android:exported="false"
+            android:parentActivityName=".AboutActivity" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

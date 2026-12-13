@@ -25,6 +25,7 @@ import java.util.concurrent.TimeUnit
 object UpdateManager {
 
     const val REPO_URL = "https://github.com/Sisypheans/easydict"
+    const val ISSUES_URL = "$REPO_URL/issues"
 
     private const val API_URL =
         "https://api.github.com/repos/Sisypheans/easydict/releases/latest"

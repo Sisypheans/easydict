@@ -48,6 +48,17 @@ object TtsAudioCache {
         }
     }
 
+    /** 清空全部音频缓存，返回释放的字节数。 */
+    fun clear(context: Context): Long {
+        val dir = File(context.applicationContext.cacheDir, DIR)
+        var freed = 0L
+        dir.listFiles()?.forEach { file ->
+            freed += file.length()
+            runCatching { file.delete() }
+        }
+        return freed
+    }
+
     private fun fileOf(context: Context, parts: Array<out String>): File? {
         val dir = File(context.applicationContext.cacheDir, DIR)
         if (!dir.isDirectory && !dir.mkdirs()) return null

@@ -306,8 +306,28 @@ class DictionaryManager private constructor(context: Context) {
     }
 
     private fun deleteCache(fileName: String) {
-        val name = fileName.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-        runCatching { File(cacheDir, "$name.idx").delete() }
+        runCatching { File(cacheDir, "${cacheFileName(fileName)}.idx").delete() }
+    }
+
+    /** 索引缓存以源文件名命名，只替换文件系统不允许的字符。 */
+    private fun cacheFileName(fileName: String) =
+        fileName.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+
+    /**
+     * 清除已失效的词典索引缓存：只保留仍登记在列表中的词库/资源库对应的索引。
+     * @return 释放的字节数
+     */
+    @Synchronized
+    fun clearStaleCaches(): Long {
+        val valid = documents().mapTo(HashSet()) { cacheFileName(it.name) }
+        var freed = 0L
+        cacheDir.listFiles()?.forEach { file ->
+            val base = file.name.removeSuffix(".idx")
+            if (base == file.name || base in valid) return@forEach
+            freed += file.length()
+            runCatching { file.delete() }
+        }
+        return freed
     }
 
     /** 读取词条引用的样式：优先登记的本地 .css，其次尝试 MDD 内的资源。 */
