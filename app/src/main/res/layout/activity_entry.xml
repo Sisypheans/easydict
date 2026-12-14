@@ -9,11 +9,14 @@
     <LinearLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="wrap_content"
         android:gravity="center_vertical"
+        android:minHeight="56dp"
         android:orientation="horizontal"
         android:paddingStart="8dp"
-        android:paddingEnd="8dp">
+        android:paddingTop="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="8dp">
 
         <ImageButton
             android:id="@+id/backButton"
@@ -33,11 +36,9 @@
             android:layout_marginStart="4dp"
             android:layout_weight="1"
             android:background="@android:color/transparent"
-            android:ellipsize="end"
             android:importantForAutofill="no"
             android:imeOptions="actionSearch"
             android:inputType="text"
-            android:maxLines="1"
             android:padding="0dp"
             android:textColor="@color/ink"
             android:textSize="18sp"

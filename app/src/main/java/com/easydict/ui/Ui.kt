@@ -14,6 +14,22 @@ import java.util.Locale
 
 object Ui {
 
+    /** Result-page title: show at most this many lines, overflow scrolls vertically. */
+    private const val TITLE_MAX_LINES = 5
+
+    /**
+     * Wrap long text visually without making the field multi-line to the IME: this is
+     * how AOSP's TextView implements "not single line". The input type keeps no
+     * TYPE_TEXT_FLAG_MULTI_LINE flag, so Enter still fires the IME search action
+     * instead of inserting a newline.
+     *
+     * @param maxLines display cap; [Int.MAX_VALUE] keeps the field growing freely.
+     */
+    fun enableVisualWrap(input: EditText, maxLines: Int = Int.MAX_VALUE) {
+        input.setHorizontallyScrolling(false)
+        input.maxLines = maxLines
+    }
+
     fun dp(value: Int): Int =
         (value * Resources.getSystem().displayMetrics.density + 0.5f).toInt()
 
@@ -24,7 +40,7 @@ object Ui {
     fun bindInlineTitleEdit(input: EditText, getWord: () -> String, onCommit: (String) -> Unit) {
         var original = ""
         var editing = false
-        val restoreMaxLines = input.maxLines
+        enableVisualWrap(input, TITLE_MAX_LINES)
         input.isFocusable = false
         input.isFocusableInTouchMode = false
         input.imeOptions = EditorInfo.IME_ACTION_SEARCH
@@ -36,8 +52,6 @@ object Ui {
             val value = input.text.toString().trim()
             input.isFocusable = false
             input.isFocusableInTouchMode = false
-            input.setSingleLine(false)
-            input.maxLines = restoreMaxLines
             hideKeyboard(input)
             input.clearFocus()
             if (commit && value.isNotEmpty() && value != original) {
@@ -53,8 +67,7 @@ object Ui {
             editing = true
             input.isFocusable = true
             input.isFocusableInTouchMode = true
-            // 编辑时改为单行：多行输入法给的是换行键，不会发出搜索动作
-            input.setSingleLine(true)
+            // 编辑时保持多行，长查询词可完整查看和修改；回车提交由下方监听负责
             input.requestFocus()
             input.setSelection(input.text.length)
             val imm =

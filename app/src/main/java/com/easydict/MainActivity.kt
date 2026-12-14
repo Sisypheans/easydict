@@ -57,8 +57,6 @@ class MainActivity : AppCompatActivity() {
     private var seenRevision = 0
     private var suggestToken = 0
     private var suggestRunnable: Runnable? = null
-    /** 从结果页返回时清空输入框，露出查询历史 */
-    private var openedEntry = false
     /** 待弹出的键盘：窗口获得焦点后再处理 */
     private var pendingFocus = false
 
@@ -129,16 +127,15 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (openedEntry) {
-            openedEntry = false
-            pendingFocus = false
-            // 返回查词页时保留原查询词，方便直接修改（日语词尾差异、外部分享文本等）
-            binding.searchInput.setSelection(binding.searchInput.text?.length ?: 0)
-        }
         if (dictManager.revision != seenRevision) {
             seenRevision = dictManager.revision
         }
         refreshCurrentTab()
+        // 只要进入查词页就聚焦输入框并弹出键盘（不区分来源：冷启动、切 tab、结果页返回等）
+        if (tab == TAB_SEARCH) {
+            binding.searchInput.setSelection(binding.searchInput.text?.length ?: 0)
+            focusSearch()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -181,6 +178,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupSearch() {
+        Ui.enableVisualWrap(binding.searchInput)
         binding.searchInput.addTextChangedListener(searchWatcher)
         binding.searchInput.setOnEditorActionListener { _, actionId, event ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH ||
@@ -264,7 +262,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openWord(word: String) {
-        openedEntry = true
         hideSuggestions()
         // 记录当前查询词：从结果页返回后仍保留在搜索框中
         if (binding.searchInput.text?.toString() != word) {
@@ -361,7 +358,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showSearchKeyboard() {
-        if (!pendingFocus || openedEntry) return
+        if (!pendingFocus) return
         pendingFocus = false
         binding.searchInput.post {
             val imm = getSystemService(InputMethodManager::class.java)
@@ -525,7 +522,6 @@ class MainActivity : AppCompatActivity() {
                 array.put(
                     JSONObject()
                         .put("word", record.word)
-                        .put("dict", record.dict)
                         .put("time", record.time)
                 )
             }
@@ -559,8 +555,7 @@ class MainActivity : AppCompatActivity() {
                         else -> item?.toString().orEmpty()
                     }.trim()
                     if (word.isEmpty()) continue
-                    val dict = (item as? JSONObject)?.optString("dict").orEmpty()
-                    if (db.addFavorite(word, dict)) added++
+                    if (db.addFavorite(word)) added++
                 }
                 added
             }

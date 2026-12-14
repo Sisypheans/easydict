@@ -4,7 +4,7 @@ plugins {
 }
 
 /** 版本号遵循语义化版本（SemVer）：MAJOR.MINOR.PATCH，versionCode 单调递增。 */
-val appVersionName = "1.2.0"
+val appVersionName = "1.3.0"
 
 android {
     namespace = "com.easydict"
@@ -14,7 +14,7 @@ android {
         applicationId = "com.easydict"
         minSdk = 26
         targetSdk = 34
-        versionCode = 26
+        versionCode = 27
         versionName = appVersionName
     }
 

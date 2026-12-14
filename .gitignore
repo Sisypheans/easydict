@@ -9,13 +9,14 @@
 .cxx
 local.properties
 app/build
+.workbuddy
 
-# 签名密钥库（含私钥，不要提交）
+# 签名密钥库
 /keystore/
 *.jks
 *.keystore
 
-# 本地签名密码与机器相关配置（不要提交）
+# 本地签名密码与机器相关配置
 /gradle.properties
 
 # 本地网站预览与 HTML 分享包

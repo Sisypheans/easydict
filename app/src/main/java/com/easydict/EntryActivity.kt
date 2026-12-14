@@ -140,7 +140,8 @@ class EntryActivity : AppCompatActivity() {
         // 从词库管理返回后，词库/样式/脚本可能有变化，重新查询以刷新当前词条
         if (dictManager.revision != seenRevision) {
             seenRevision = dictManager.revision
-            currentWord?.let { beginLookup(it) }
+            // 词库变化后的自动重查不是用户主动发起的查询，不计入历史。
+            currentWord?.let { beginLookup(it, record = false) }
         }
     }
 
@@ -212,11 +213,13 @@ class EntryActivity : AppCompatActivity() {
         return false
     }
 
-    private fun beginLookup(word: String) {
+    private fun beginLookup(word: String, record: Boolean = true) {
         if (!dictManager.hasEnabledDictionary()) {
             showMessage(getString(R.string.empty_no_dict))
             return
         }
+        // 发起查询即记录，不再依赖是否查到结果；记用户输入的原词而非还原后的词头。
+        if (record) db.recordHistoryAsync(word.trim())
         val token = ++lookupToken
         binding.titleInput.setText(word)
         currentWord = null
@@ -246,7 +249,6 @@ class EntryActivity : AppCompatActivity() {
                 currentDictId = primary.dictId
                 this.results = results
                 binding.titleInput.setText(displayWord)
-                db.recordHistoryAsync(displayWord, primary.dictTitle)
                 val html = EntryRenderer.buildHtml(
                     results,
                     cssProvider = { dictId, href -> dictManager.stylesheet(dictId, href) },
@@ -348,7 +350,6 @@ class EntryActivity : AppCompatActivity() {
         binding.entryWeb.visibility = View.VISIBLE
         binding.emptyContainer.visibility = View.GONE
         updateFavoriteButton()
-        db.recordHistoryAsync(word, engine.name)
     }
 
     /** 在线结果页的剪刀：扫描句子中的可查词及其原型。 */
@@ -477,7 +478,7 @@ class EntryActivity : AppCompatActivity() {
     private fun toggleFavorite() {
         val word = currentWord ?: return
         io.execute {
-            val favorite = db.toggleFavorite(word, currentDictTitle)
+            val favorite = db.toggleFavorite(word)
             main.post {
                 updateFavoriteButton()
                 Toast.makeText(

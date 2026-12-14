@@ -45,15 +45,18 @@
     <LinearLayout
         android:id="@+id/searchBar"
         android:layout_width="match_parent"
-        android:layout_height="46dp"
+        android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="10dp"
         android:background="@drawable/bg_field"
         android:gravity="center_vertical"
+        android:minHeight="46dp"
         android:orientation="horizontal"
         android:paddingStart="14dp"
-        android:paddingEnd="8dp">
+        android:paddingTop="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="8dp">
 
         <ImageView
             android:layout_width="18dp"
@@ -65,7 +68,7 @@
         <EditText
             android:id="@+id/searchInput"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_marginStart="9dp"
             android:layout_weight="1"
             android:background="@null"
@@ -73,9 +76,7 @@
             android:imeOptions="actionSearch"
             android:importantForAutofill="no"
             android:inputType="text"
-            android:maxLines="1"
             android:padding="0dp"
-            android:singleLine="true"
             android:textColor="@color/ink"
             android:textColorHint="@color/hint"
             android:textSize="16sp" />

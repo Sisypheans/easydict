@@ -278,7 +278,9 @@ class ProcessTextActivity : AppCompatActivity() {
         }
     }
 
-    private fun lookup(word: String) {
+    private fun lookup(word: String, record: Boolean = true) {
+        // 发起查询即记录，不再依赖是否查到结果；记用户输入的原词而非还原后的词头。
+        if (record) db.recordHistoryAsync(word.trim())
         queryWord = word
         currentWord = null
         onlineSentence = null
@@ -316,7 +318,6 @@ class ProcessTextActivity : AppCompatActivity() {
                 binding.sheetWeb.visibility = View.VISIBLE
                 binding.sheetMessage.visibility = View.GONE
                 updateStarIcon()
-                db.recordHistoryAsync(displayWord, primary.dictTitle)
                 Pronouncer.autoSpeak(this, displayWord, currentDictTitle)
             }
         }
@@ -538,7 +539,6 @@ class ProcessTextActivity : AppCompatActivity() {
         binding.sheetWeb.visibility = View.VISIBLE
         binding.sheetMessage.visibility = View.GONE
         updateStarIcon()
-        db.recordHistoryAsync(word, engine.name)
     }
 
     private fun updateStarIcon() {
@@ -565,7 +565,7 @@ class ProcessTextActivity : AppCompatActivity() {
     private fun toggleFavorite() {
         val word = currentWord ?: return
         io.execute {
-            val favorite = db.toggleFavorite(word, currentDictTitle)
+            val favorite = db.toggleFavorite(word)
             main.post {
                 updateStarIcon()
                 Toast.makeText(

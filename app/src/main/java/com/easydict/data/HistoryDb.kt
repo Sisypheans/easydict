@@ -8,13 +8,12 @@ import java.util.concurrent.Executors
 
 data class WordRecord(
     val word: String,
-    val dict: String,
     val time: Long,
     /** 历史表里的累计查询次数；收藏表通过关联历史表得到。 */
     val count: Int = 0
 )
 
-class HistoryDb(context: Context) : SQLiteOpenHelper(context, "easydict.db", null, 2) {
+class HistoryDb(context: Context) : SQLiteOpenHelper(context, "easydict.db", null, 3) {
 
     companion object {
         /**
@@ -28,41 +27,37 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "easydict.db", nul
         db.execSQL(
             "CREATE TABLE history (" +
                 "word TEXT PRIMARY KEY COLLATE NOCASE, " +
-                "dict TEXT NOT NULL DEFAULT '', " +
                 "time INTEGER NOT NULL, " +
                 "count INTEGER NOT NULL DEFAULT 1)"
         )
         db.execSQL(
             "CREATE TABLE favorites (" +
                 "word TEXT PRIMARY KEY COLLATE NOCASE, " +
-                "dict TEXT NOT NULL DEFAULT '', " +
                 "time INTEGER NOT NULL)"
         )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // 只做增量迁移，保留用户的查询历史与收藏
-        if (oldVersion < 2) {
-            db.execSQL("ALTER TABLE history ADD COLUMN count INTEGER NOT NULL DEFAULT 1")
-        }
+        // 测试阶段：schema 变更后直接重建表，不保留旧数据
+        db.execSQL("DROP TABLE IF EXISTS history")
+        db.execSQL("DROP TABLE IF EXISTS favorites")
+        onCreate(db)
     }
 
-    fun recordHistory(word: String, dict: String) {
+    fun recordHistory(word: String) {
         val now = System.currentTimeMillis()
         val db = writableDatabase
         db.beginTransaction()
         try {
             val statement = db.compileStatement(
-                "UPDATE history SET dict = ?, time = ?, count = count + 1 WHERE word = ?"
+                "UPDATE history SET time = ?, count = count + 1 WHERE word = ?"
             )
-            statement.bindString(1, dict)
-            statement.bindLong(2, now)
-            statement.bindString(3, word)
+            statement.bindLong(1, now)
+            statement.bindString(2, word)
             val updated = statement.executeUpdateDelete()
             if (updated == 0) {
                 val values = ContentValues().apply {
                     put("word", word)
-                    put("dict", dict)
                     put("time", now)
                     put("count", 1)
                 }
@@ -80,8 +75,8 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "easydict.db", nul
     }
 
     /** 异步记录历史，不绑定调用页面的生命周期。 */
-    fun recordHistoryAsync(word: String, dict: String) {
-        writeExecutor.execute { recordHistory(word, dict) }
+    fun recordHistoryAsync(word: String) {
+        writeExecutor.execute { recordHistory(word) }
     }
 
     fun history(limit: Int = 300): List<WordRecord> =
@@ -105,14 +100,13 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "easydict.db", nul
         ).use { it.moveToFirst() }
 
     /** 返回切换后是否为收藏状态。 */
-    fun toggleFavorite(word: String, dict: String): Boolean {
+    fun toggleFavorite(word: String): Boolean {
         if (isFavorite(word)) {
             writableDatabase.delete("favorites", "word = ?", arrayOf(word))
             return false
         }
         val values = ContentValues().apply {
             put("word", word)
-            put("dict", dict)
             put("time", System.currentTimeMillis())
         }
         writableDatabase.insertWithOnConflict("favorites", null, values, SQLiteDatabase.CONFLICT_REPLACE)
@@ -128,10 +122,9 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "easydict.db", nul
     }
 
     /** 导入收藏；已存在的单词保持不变。返回是否新增成功。 */
-    fun addFavorite(word: String, dict: String): Boolean {
+    fun addFavorite(word: String): Boolean {
         val values = ContentValues().apply {
             put("word", word)
-            put("dict", dict)
             put("time", System.currentTimeMillis())
         }
         return writableDatabase.insertWithOnConflict(
@@ -145,23 +138,21 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "easydict.db", nul
     private fun query(table: String, limit: Int): List<WordRecord> {
         val sql = if (table == "favorites") {
             // 收藏列表展示的是该单词在历史里的累计查询次数
-            "SELECT f.word, f.dict, f.time, COALESCE(h.count, 0) AS count " +
+            "SELECT f.word, f.time, COALESCE(h.count, 0) AS count " +
                 "FROM favorites f LEFT JOIN history h ON h.word = f.word COLLATE NOCASE " +
                 "ORDER BY f.time DESC LIMIT $limit"
         } else {
-            "SELECT word, dict, time, count FROM history ORDER BY time DESC LIMIT $limit"
+            "SELECT word, time, count FROM history ORDER BY time DESC LIMIT $limit"
         }
         val result = ArrayList<WordRecord>()
         readableDatabase.rawQuery(sql, null).use { cursor ->
             val wordIndex = cursor.getColumnIndexOrThrow("word")
-            val dictIndex = cursor.getColumnIndexOrThrow("dict")
             val timeIndex = cursor.getColumnIndexOrThrow("time")
             val countIndex = cursor.getColumnIndexOrThrow("count")
             while (cursor.moveToNext()) {
                 result.add(
                     WordRecord(
                         word = cursor.getString(wordIndex),
-                        dict = cursor.getString(dictIndex),
                         time = cursor.getLong(timeIndex),
                         count = cursor.getInt(countIndex)
                     )
