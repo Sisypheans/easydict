@@ -1,5 +1,7 @@
 package com.easydict.data
 
+import android.content.Context
+import com.easydict.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -14,8 +16,8 @@ import java.net.URL
  */
 object OnlineTranslator {
 
-    fun translate(engine: OnlineEngine, text: String): Result<String> = runCatching {
-        val prompt = buildPrompt(engine.prompt, text)
+    fun translate(context: Context, engine: OnlineEngine, text: String): Result<String> = runCatching {
+        val prompt = buildPrompt(context, engine.prompt, text)
         val payload = JSONObject()
             .put("model", engine.model)
             .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
@@ -56,15 +58,15 @@ object OnlineTranslator {
                 ?.optString("content")
                 .orEmpty()
             val cleaned = stripThink(content)
-            if (cleaned.isBlank()) throw IllegalStateException("返回内容为空")
+            if (cleaned.isBlank()) throw IllegalStateException(context.getString(R.string.online_empty_result))
             cleaned
         } finally {
             conn.disconnect()
         }
     }
 
-    private fun buildPrompt(prompt: String, text: String): String {
-        val template = prompt.ifBlank { OnlineEngines.defaultPrompt() }
+    private fun buildPrompt(context: Context, prompt: String, text: String): String {
+        val template = prompt.ifBlank { OnlineEngines.defaultPrompt(context) }
         return if (template.contains("{{text}}")) {
             template.replace("{{text}}", text)
         } else {

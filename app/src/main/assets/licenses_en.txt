@@ -1,0 +1,81 @@
+EasyDict — Open Source Licenses
+================================
+
+EasyDict
+Copyright (C) 2026 Sisypheans
+
+License: GNU General Public License, version 3 (GPL-3.0 or later)
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+Full license text: https://www.gnu.org/licenses/gpl-3.0.html
+Source code: https://github.com/Sisypheans/easydict
+
+
+Third-party components
+----------------------
+
+AndroidX Core, AppCompat, RecyclerView
+  Copyright The Android Open Source Project
+  Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+  https://developer.android.com/jetpack/androidx
+
+OkHttp
+  Copyright Square, Inc.
+  Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+  https://square.github.io/okhttp/
+
+Jsoup
+  Copyright Jonathan Hedley
+  MIT License — https://jsoup.org/license
+  https://jsoup.org/
+
+lzo-core
+  GNU General Public License v3.0 — https://www.gnu.org/licenses/gpl-3.0.html
+  https://github.com/shevek/lzo-java
+
+mdict4j
+  MDX parsing core (trimmed; index structure rewritten for Android)
+  GNU General Public License v3.0 — https://www.gnu.org/licenses/gpl-3.0.html
+  https://codeberg.org/miurahr/mdict4j
+
+Sudachi
+  Japanese morphological analyzer (core engine)
+  Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+  https://github.com/WorksApplications/Sudachi
+
+SudachiDict
+  Japanese dictionary data, downloaded separately by the user
+  Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+  https://github.com/WorksApplications/SudachiDict
+  Includes UniDic (https://clrd.ninjal.ac.jp/unidic/) and a portion of
+  NEologd (https://github.com/neologd/mecab-ipadic-neologd).
+
+javax.json (JSR 374 reference implementation)
+  Copyright Oracle and/or its affiliates
+  Dual license: CDDL 1.1 and GPL 2.0 — https://oss.oracle.com/licenses/CDDL+GPL-1.1
+  https://javaee.github.io/jsonp
+
+jdartsclone
+  Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+  https://github.com/WorksApplications/jdartsclone
+
+
+Online services
+---------------
+
+Microsoft Edge online speech synthesis, Baidu Cloud speech synthesis and
+the online translation endpoints are governed by their respective terms
+of service. The app only sends the text to be pronounced or looked up to
+the corresponding service.

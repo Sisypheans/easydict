@@ -1,6 +1,7 @@
 package com.easydict.tts
 
 import android.content.Context
+import com.easydict.R
 import com.easydict.data.TtsPrefs
 import com.easydict.ui.SoundPlayer
 import okhttp3.MediaType.Companion.toMediaType
@@ -93,11 +94,11 @@ class BaiduTts(context: Context) {
         onResult: (ByteArray?, String?) -> Unit
     ) {
         if (apiKey.isBlank() || secret.isBlank()) {
-            onResult(null, "密钥为空")
+            onResult(null, appContext.getString(R.string.tts_error_keys_empty))
             return
         }
         if (text.isBlank()) {
-            onResult(null, "测试文本为空")
+            onResult(null, appContext.getString(R.string.tts_error_text_empty))
             return
         }
         executor.execute {
@@ -124,7 +125,7 @@ class BaiduTts(context: Context) {
         val bytes = outcome.getOrNull()?.takeIf { it.isNotEmpty() }
         onResult(
             bytes,
-            if (bytes == null) outcome.exceptionOrNull()?.message ?: "百度语音合成失败" else null
+            if (bytes == null) outcome.exceptionOrNull()?.message ?: appContext.getString(R.string.tts_error_synthesis) else null
         )
     }
 
@@ -143,9 +144,9 @@ class BaiduTts(context: Context) {
                 TtsPrefs.clearBaiduToken(appContext)
                 return@repeat
             }
-            error(outcome.error.ifBlank { "百度语音合成失败" })
+            error(outcome.error.ifBlank { appContext.getString(R.string.tts_error_synthesis) })
         }
-        error("百度语音合成失败")
+        error(appContext.getString(R.string.tts_error_synthesis))
     }
 
     private fun callSynthesis(
@@ -170,7 +171,7 @@ class BaiduTts(context: Context) {
             if (contentType.startsWith("audio", ignoreCase = true)) {
                 val bytes = response.body?.bytes()
                 if (bytes == null || bytes.isEmpty()) {
-                    Outcome(null, false, "返回音频为空")
+                    Outcome(null, false, appContext.getString(R.string.tts_error_audio_empty))
                 } else {
                     Outcome(bytes, false, "")
                 }
@@ -179,7 +180,7 @@ class BaiduTts(context: Context) {
                 val json = runCatching { JSONObject(message) }.getOrNull()
                 val code = json?.optInt("err_no", -1) ?: -1
                 val error = json?.optString("err_msg").orEmpty().ifBlank { message.take(120) }
-                Outcome(null, code == 110 || code == 111, "错误码 $code：$error")
+                Outcome(null, code == 110 || code == 111, appContext.getString(R.string.tts_error_code, code, error))
             }
         }
     }
@@ -198,11 +199,11 @@ class BaiduTts(context: Context) {
         val request = Request.Builder().url(url).get().build()
         client.newCall(request).execute().use { response ->
             val body = response.body?.string().orEmpty()
-            if (!response.isSuccessful) error("获取 access_token 失败：HTTP ${response.code}")
+            if (!response.isSuccessful) error(appContext.getString(R.string.tts_error_token_http, response.code))
             val json = JSONObject(body)
             val token = json.optString("access_token")
             if (token.isBlank()) {
-                error(json.optString("error_description").ifBlank { "获取 access_token 失败" })
+                error(json.optString("error_description").ifBlank { appContext.getString(R.string.tts_error_token) })
             }
             val expiresIn = json.optLong("expires_in", 2_592_000L)
             TtsPrefs.setBaiduToken(

@@ -7,6 +7,7 @@ import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.util.Log
+import com.easydict.R
 import io.github.eb4j.mdict.MDictDictionary
 import java.io.File
 
@@ -87,6 +88,7 @@ class DictionaryManager private constructor(context: Context) {
             }
     }
 
+    private val appContext = context.applicationContext
     private val resolver = context.contentResolver
     /** 旧版本会把词库复制到该目录，现在只用于把历史文件登记为本地引用。 */
     private val legacyDir = File(context.filesDir, "dicts")
@@ -246,11 +248,11 @@ class DictionaryManager private constructor(context: Context) {
         try {
             when {
                 item.isStylesheet || item.isScript -> {
-                    requireNotNull(readBytes(item)) { "无法读取「$name」" }
+                    requireNotNull(readBytes(item)) { appContext.getString(R.string.dict_error_read, name) }
                 }
                 item.isResource -> {
                     if (openResource(item) == null) {
-                        throw IllegalStateException("无法解析资源库「$name」")
+                        throw IllegalStateException(appContext.getString(R.string.dict_error_resource, name))
                     }
                 }
                 else -> loadDictionary(item).let {
@@ -302,7 +304,23 @@ class DictionaryManager private constructor(context: Context) {
             .remove(enabledKey(item.id))
             .remove(sizeKey(item.id))
             .apply()
+        // 在线导入保存在应用私有目录的文件，移除条目时一并删除文件
+        uploadedFile(item)?.let { file -> runCatching { file.delete() } }
         invalidate()
+    }
+
+    /** 是否为在线导入保存在应用私有目录（filesDir/imported）的文件。 */
+    fun isUploadedFile(item: DictItem): Boolean = uploadedFile(item) != null
+
+    private fun uploadedFile(item: DictItem): File? {
+        val uri = Uri.parse(item.uri)
+        if (uri.scheme != "file") return null
+        val path = uri.path ?: return null
+        return runCatching {
+            val file = File(path).canonicalFile
+            val dir = File(appContext.filesDir, "imported").canonicalFile
+            if (file.parentFile == dir) file else null
+        }.getOrNull()
     }
 
     private fun deleteCache(fileName: String) {
@@ -496,7 +514,12 @@ class DictionaryManager private constructor(context: Context) {
         val seen = direct.mapTo(HashSet()) { it.lowercase() }
         // 前缀联想和词形还原并行，不能因为存在前缀词就跳过动词/形容词变形。
         if (!containsWord(word)) {
-            for (lemma in Deinflector.lemmas(context.applicationContext, word)) {
+            val lemmas = if (word.any { it in '\u3040'..'\u30FF' }) {
+                SudachiTokenizer.lemmas(context.applicationContext, word)
+            } else {
+                Deinflector.lemmas(context.applicationContext, word)
+            }
+            for (lemma in lemmas) {
                 if (containsWord(lemma) && seen.add(lemma.lowercase())) {
                     direct.add(lemma)
                     if (direct.size >= limit) break
@@ -512,7 +535,12 @@ class DictionaryManager private constructor(context: Context) {
         if (word.isEmpty()) return null
         lookup(word).firstOrNull()?.let { return QueryMatch(word, word, listOf(word)) }
         val candidates = LinkedHashSet<String>()
-        candidates.addAll(Deinflector.lemmas(context.applicationContext, word))
+        // 日语（含假名）的活用还原由 Sudachi 提供；英文仍走 Yomitan 英文规则。
+        if (word.any { it in '\u3040'..'\u30FF' }) {
+            candidates.addAll(SudachiTokenizer.lemmas(context.applicationContext, word))
+        } else {
+            candidates.addAll(Deinflector.lemmas(context.applicationContext, word))
+        }
         candidates.addAll(suggest(word, 8))
         for (candidate in candidates) {
             val found = lookup(candidate)
@@ -522,11 +550,17 @@ class DictionaryManager private constructor(context: Context) {
         return lookupByReading(word)
     }
 
-    /** 句子选择器：Yomitan 式子串/变形候选，保留原文 surface 用于高亮。 */
+    /**
+     * 句子选择器：按原文顺序输出可查的词。
+     *
+     * 含假名的句子视为日语，分词与词头还原由 Sudachi 提供（需已下载并启用词典，
+     * 由调用方在未就绪时提示下载）；其余句子沿用英文词形还原与通用切词。
+     * 保留原文 surface 用于高亮。
+     */
     fun sentencePicks(context: Context, sentence: String): List<SentencePick> {
         if (!sentence.any { it in '\u3040'..'\u30FF' }) {
             return Deinflector.words(sentence).distinctBy { it.lowercase() }.map { word ->
-                // 与 Yomitan 一致：原文本身也是候选且优先级最高，原文查不到才使用词形还原结果
+                // 原文本身也是候选且优先级最高，原文查不到才使用词形还原结果
                 if (containsWord(word)) {
                     SentencePick(word, word)
                 } else {
@@ -535,10 +569,28 @@ class DictionaryManager private constructor(context: Context) {
                 }
             }
         }
-        val rules = Deinflector.rules(context.applicationContext, "ja")
-        return SentenceScanner(rules, ::containsWord).scan(sentence).map { match ->
-            SentencePick(match.queries.first(), match.surface)
+        val tokens = SudachiTokenizer.tokenize(context, sentence) ?: return emptyList()
+        val picks = ArrayList<SentencePick>()
+        for (m in tokens) {
+            val surface = m.surface()
+            if (surface.isBlank()) continue
+            val pos = m.partOfSpeech()
+            if (pos.isNotEmpty() && pos[0] == "補助記号") continue
+            val base = m.dictionaryForm().ifBlank { surface }
+            val normalized = m.normalizedForm()
+            var word = base
+            var found = containsWord(base)
+            if (!found && surface != base && containsWord(surface)) {
+                word = surface
+                found = true
+            }
+            if (!found && normalized.isNotBlank() && normalized != base && containsWord(normalized)) {
+                word = normalized
+                found = true
+            }
+            picks.add(SentencePick(word, surface, found))
         }
+        return picks
     }
 
     private fun computeSuggest(word: String, limit: Int): List<String> {
@@ -687,7 +739,9 @@ class DictionaryManager private constructor(context: Context) {
     private fun loadExternal(item: DictItem, resource: Boolean): MDictDictionary {
         val uri = Uri.parse(item.uri)
         val pfd = resolver.openFileDescriptor(uri, "r")
-            ?: throw IllegalStateException("无法打开「${item.name}」，请重新选择该文件")
+            ?: throw IllegalStateException(
+                appContext.getString(R.string.dict_error_open, item.name)
+            )
         val size = pfd.statSize.takeIf { it > 0 } ?: item.sizeBytes
         val modified = queryLastModified(uri)
         return try {
@@ -918,8 +972,9 @@ class DictionaryManager private constructor(context: Context) {
             cause = cause.cause
             depth++
         }
-        val detail = messages.joinToString("；").ifBlank { "文件不可读" }
-        return "无法解析「$name」：$detail"
+        val detail = messages.joinToString("; ")
+            .ifBlank { appContext.getString(R.string.dict_error_unreadable) }
+        return appContext.getString(R.string.dict_error_unparseable, name, detail)
     }
 
     private fun decodeText(bytes: ByteArray): String {

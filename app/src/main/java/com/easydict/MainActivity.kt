@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.easydict.data.AppPrefs
 import com.easydict.data.DictionaryManager
 import com.easydict.data.HistoryDb
+import com.easydict.data.OnlineEngines
 import com.easydict.data.WordRecord
 import com.easydict.databinding.ActivityMainBinding
 import com.easydict.ui.EntryRenderer
@@ -152,12 +153,20 @@ class MainActivity : AppCompatActivity() {
 
     override fun onBackPressed() {
         when {
-            binding.suggestionList.visibility == View.VISIBLE -> {
-                binding.searchInput.setText("")
-            }
+            dismissSearchDropdown() -> Unit
             tab != TAB_SEARCH -> selectTab(TAB_SEARCH)
             else -> super.onBackPressed()
         }
+    }
+
+    /** 收起联想区域（有联想或无联想的空态/在线入口）；返回键与输入法预返回共用。 */
+    private fun dismissSearchDropdown(): Boolean {
+        val open = binding.suggestionList.visibility == View.VISIBLE ||
+            binding.onlineTranslateEntry.visibility == View.VISIBLE
+        if (!open) return false
+        binding.searchInput.setText("")
+        Ui.hideKeyboard(binding.searchInput)
+        return true
     }
 
     private fun handleIntent(intent: Intent?, allowLookup: Boolean) {
@@ -180,6 +189,8 @@ class MainActivity : AppCompatActivity() {
     private fun setupSearch() {
         Ui.enableVisualWrap(binding.searchInput)
         binding.searchInput.addTextChangedListener(searchWatcher)
+        // 键盘弹出时返回键先被输入法消费；拦截后同时收起键盘与联想区
+        binding.searchInput.onBackKey = { dismissSearchDropdown() }
         binding.searchInput.setOnEditorActionListener { _, actionId, event ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH ||
                 (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
@@ -207,6 +218,18 @@ class MainActivity : AppCompatActivity() {
         binding.suggestionList.layoutManager = LinearLayoutManager(this)
         binding.suggestionList.adapter = suggestionAdapter
         binding.suggestionList.maxHeight = Ui.dp(360)
+        binding.onlineTranslateEntry.setOnClickListener { openOnlineTranslate() }
+    }
+
+    /** 联想为空时的「在线翻译」入口：有引擎直接带标记进结果页，没有则先去配置引擎。 */
+    private fun openOnlineTranslate() {
+        val query = binding.searchInput.text?.toString()?.trim().orEmpty()
+        if (query.isEmpty()) return
+        if (OnlineEngines.firstEnabled(this) == null) {
+            startActivity(Intent(this, OnlineEnginesActivity::class.java))
+            return
+        }
+        openWord(query, online = true)
     }
 
     private fun setupTabs() {
@@ -227,6 +250,9 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, OnlineEnginesActivity::class.java))
         }
         binding.themeEntry.setOnClickListener { showThemeDialog() }
+        binding.languageEntry.setOnClickListener {
+            startActivity(Intent(this, LanguageSettingsActivity::class.java))
+        }
         binding.aboutEntry.setOnClickListener {
             startActivity(Intent(this, AboutActivity::class.java))
         }
@@ -261,7 +287,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun openWord(word: String) {
+    private fun openWord(word: String, online: Boolean = false) {
         hideSuggestions()
         // 记录当前查询词：从结果页返回后仍保留在搜索框中
         if (binding.searchInput.text?.toString() != word) {
@@ -270,10 +296,10 @@ class MainActivity : AppCompatActivity() {
         binding.searchInput.setSelection(word.length)
         Ui.hideKeyboard(binding.searchInput)
         binding.searchInput.clearFocus()
-        startActivity(
-            Intent(this, EntryActivity::class.java)
-                .putExtra(EntryActivity.EXTRA_WORD, word)
-        )
+        val intent = Intent(this, EntryActivity::class.java)
+            .putExtra(EntryActivity.EXTRA_WORD, word)
+        if (online) intent.putExtra(EntryActivity.EXTRA_AUTO_ONLINE, true)
+        startActivity(intent)
     }
 
     private fun submitSearch() {
@@ -287,6 +313,7 @@ class MainActivity : AppCompatActivity() {
         if (!dictManager.hasEnabledDictionary()) {
             hideSuggestions()
             showEmptyState(getString(R.string.empty_no_dict), getString(R.string.import_dict))
+            showOnlineEntry(query)
             return
         }
         val token = ++suggestToken
@@ -295,7 +322,7 @@ class MainActivity : AppCompatActivity() {
                 val suggestions = dictManager.suggestWithLemmas(this@MainActivity, query, SUGGEST_LIMIT)
                 main.post {
                     if (token == suggestToken && tab == TAB_SEARCH) {
-                        showSuggestions(suggestions)
+                        showSuggestions(suggestions, query)
                     }
                 }
             }
@@ -304,23 +331,37 @@ class MainActivity : AppCompatActivity() {
         main.postDelayed(runnable, 150)
     }
 
-    private fun showSuggestions(words: List<String>) {
+    private fun showSuggestions(words: List<String>, query: String) {
         if (words.isEmpty()) {
-            hideSuggestions()
             showEmptyState(getString(R.string.empty_suggestions), null)
+            showOnlineEntry(query)
             return
         }
         suggestionAdapter.submitList(words)
+        binding.onlineTranslateEntry.visibility = View.GONE
         binding.settingsContainer.visibility = View.GONE
         binding.listContainer.visibility = View.GONE
         binding.emptyContainer.visibility = View.GONE
         binding.suggestionList.visibility = View.VISIBLE
     }
 
+    /** 没有任何联想时，在联想框下给出「在线翻译 xxx」入口。 */
+    private fun showOnlineEntry(query: String) {
+        val text = query.trim()
+        if (text.isEmpty()) {
+            binding.onlineTranslateEntry.visibility = View.GONE
+            return
+        }
+        binding.onlineTranslateEntry.text =
+            getString(R.string.online_translate_word, Ui.truncateForEntry(text))
+        binding.onlineTranslateEntry.visibility = View.VISIBLE
+    }
+
     private fun hideSuggestions() {
         suggestToken++
         suggestionAdapter.submitList(emptyList())
         binding.suggestionList.visibility = View.GONE
+        binding.onlineTranslateEntry.visibility = View.GONE
     }
 
     private fun selectTab(newTab: Int) {
@@ -528,7 +569,7 @@ class MainActivity : AppCompatActivity() {
             val ok = runCatching {
                 contentResolver.openOutputStream(uri)?.use {
                     it.write(array.toString().toByteArray())
-                } ?: error("无法写入文件")
+                } ?: error(getString(R.string.error_write_file))
             }.isSuccess
             main.post {
                 toast(
@@ -545,7 +586,7 @@ class MainActivity : AppCompatActivity() {
                 val text = contentResolver.openInputStream(uri)
                     ?.bufferedReader()
                     ?.use { it.readText() }
-                    ?: error("无法读取文件")
+                    ?: error(getString(R.string.error_read_file))
                 val array = JSONArray(text)
                 var added = 0
                 for (index in 0 until array.length()) {

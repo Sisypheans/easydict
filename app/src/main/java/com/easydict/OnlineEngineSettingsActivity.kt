@@ -87,7 +87,7 @@ class OnlineEngineSettingsActivity : AppCompatActivity() {
                 ?.coerceIn(0f, 2f) ?: current.temperature,
             maxTokens = binding.maxTokensInput.text.toString().toIntOrNull()
                 ?.coerceIn(64, 32768) ?: current.maxTokens,
-            prompt = binding.promptInput.text.toString().ifBlank { OnlineEngines.defaultPrompt() }
+            prompt = binding.promptInput.text.toString().ifBlank { OnlineEngines.defaultPrompt(this) }
         )
         OnlineEngines.update(this, updated)
         engine = updated

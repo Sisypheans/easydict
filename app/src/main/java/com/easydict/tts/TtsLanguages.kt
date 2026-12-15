@@ -1,5 +1,6 @@
 package com.easydict.tts
 
+import android.content.Context
 import java.util.Locale
 
 /**
@@ -7,35 +8,40 @@ import java.util.Locale
  *
  * 每个条目就是一个具体语言变体（含英语的美式 / 英式），本地 TTS 与微软在线
  * 都按同一个标签取语音，用户只关心自己启用了哪些语言。
+ * 显示名从 Locale 获取，随系统语言自动本地化，不硬编码中文。
  */
 object TtsLanguages {
 
     data class Option(
         val tag: String,
-        val label: String,
         val voice: String,
         val sample: String
     )
 
     /** 默认不启用任何语言，由用户在设置里自行添加。 */
     val ALL = listOf(
-        Option("en-US", "英语（美式）", "en-US-AriaNeural", "hello"),
-        Option("en-GB", "英语（英式）", "en-GB-SoniaNeural", "hello"),
-        Option("zh-CN", "中文（普通话）", "zh-CN-XiaoxiaoNeural", "你好"),
-        Option("zh-TW", "中文（台湾）", "zh-TW-HsiaoChenNeural", "你好"),
-        Option("ja-JP", "日语", "ja-JP-NanamiNeural", "こんにちは"),
-        Option("ko-KR", "韩语", "ko-KR-SunHiNeural", "안녕하세요"),
-        Option("ru-RU", "俄语", "ru-RU-SvetlanaNeural", "привет"),
-        Option("fr-FR", "法语", "fr-FR-DeniseNeural", "bonjour"),
-        Option("de-DE", "德语", "de-DE-KatjaNeural", "hallo"),
-        Option("es-ES", "西班牙语", "es-ES-ElviraNeural", "hola"),
-        Option("it-IT", "意大利语", "it-IT-ElsaNeural", "ciao"),
-        Option("pt-BR", "葡萄牙语", "pt-BR-FranciscaNeural", "olá")
+        Option("en-US", "en-US-AriaNeural", "hello"),
+        Option("en-GB", "en-GB-SoniaNeural", "hello"),
+        Option("zh-CN", "zh-CN-XiaoxiaoNeural", "你好"),
+        Option("zh-TW", "zh-TW-HsiaoChenNeural", "你好"),
+        Option("ja-JP", "ja-JP-NanamiNeural", "こんにちは"),
+        Option("ko-KR", "ko-KR-SunHiNeural", "안녕하세요"),
+        Option("ru-RU", "ru-RU-SvetlanaNeural", "привет"),
+        Option("fr-FR", "fr-FR-DeniseNeural", "bonjour"),
+        Option("de-DE", "de-DE-KatjaNeural", "hallo"),
+        Option("es-ES", "es-ES-ElviraNeural", "hola"),
+        Option("it-IT", "it-IT-ElsaNeural", "ciao"),
+        Option("pt-BR", "pt-BR-FranciscaNeural", "olá")
     )
 
     fun option(tag: String): Option? = ALL.firstOrNull { it.tag.equals(tag, ignoreCase = true) }
 
-    fun label(tag: String): String = option(tag)?.label ?: tag
+    /** 按当前应用语言显示语言名（如「英语（美国）」/ "English (United States)"）。 */
+    fun label(context: Context, tag: String): String {
+        val locale = locale(tag)
+        val display = context.resources.configuration.locales[0]
+        return locale.getDisplayName(display).ifBlank { tag }
+    }
 
     fun voice(tag: String): String = option(tag)?.voice ?: ALL.first().voice
 

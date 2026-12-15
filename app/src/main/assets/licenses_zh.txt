@@ -1,0 +1,72 @@
+EasyDict — 开源许可
+====================
+
+EasyDict
+版权所有 (C) 2026 Sisypheans
+
+许可证：GNU 通用公共许可证第 3 版（GPL-3.0 或任何更新版本）
+
+本程序为自由软件：你可以依照自由软件基金会发布的 GNU 通用公共许可证
+第 3 版或任何更新版本的条款，重新发布和/或修改本程序。
+
+本程序基于“有用”的目的发布，但不提供任何担保，甚至不提供适销性或
+特定用途适用性的默示担保。完整条款见下文链接。
+
+许可证全文：https://www.gnu.org/licenses/gpl-3.0.html
+源代码：https://github.com/Sisypheans/easydict
+
+
+第三方组件
+----------
+
+AndroidX Core、AppCompat、RecyclerView
+  版权归 The Android Open Source Project 所有
+  Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+  https://developer.android.com/jetpack/androidx
+
+OkHttp
+  版权归 Square, Inc. 所有
+  Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+  https://square.github.io/okhttp/
+
+Jsoup
+  版权归 Jonathan Hedley 所有
+  MIT License — https://jsoup.org/license
+  https://jsoup.org/
+
+lzo-core
+  GNU General Public License v3.0 — https://www.gnu.org/licenses/gpl-3.0.html
+  https://github.com/shevek/lzo-java
+
+mdict4j
+  MDX 解析核心（已裁剪，索引结构针对 Android 重写）
+  GNU General Public License v3.0 — https://www.gnu.org/licenses/gpl-3.0.html
+  https://codeberg.org/miurahr/mdict4j
+
+Sudachi
+  日语形态素分析引擎（核心引擎）
+  Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+  https://github.com/WorksApplications/Sudachi
+
+SudachiDict
+  日语词典数据，由用户按需单独下载
+  Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+  https://github.com/WorksApplications/SudachiDict
+  包含 UniDic（https://clrd.ninjal.ac.jp/unidic/）与部分 NEologd
+  （https://github.com/neologd/mecab-ipadic-neologd）。
+
+javax.json（JSR 374 参考实现）
+  版权归 Oracle 和/或其关联公司所有
+  双许可：CDDL 1.1 与 GPL 2.0 — https://oss.oracle.com/licenses/CDDL+GPL-1.1
+  https://javaee.github.io/jsonp
+
+jdartsclone
+  Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+  https://github.com/WorksApplications/jdartsclone
+
+
+在线服务
+--------
+
+微软 Edge 在线语音合成、百度云语音合成以及各在线翻译接口均遵循其各自的
+服务条款；本应用只把待朗读或待查询的文本发送给对应服务。

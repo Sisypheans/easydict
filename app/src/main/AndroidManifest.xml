@@ -74,6 +74,16 @@
         </provider>
 
         <activity
+            android:name=".LanguageSettingsActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".JapaneseSettingsActivity"
+            android:exported="false"
+            android:parentActivityName=".LanguageSettingsActivity" />
+
+        <activity
             android:name=".OnlineEnginesActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity" />

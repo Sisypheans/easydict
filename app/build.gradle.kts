@@ -4,7 +4,7 @@ plugins {
 }
 
 /** 版本号遵循语义化版本（SemVer）：MAJOR.MINOR.PATCH，versionCode 单调递增。 */
-val appVersionName = "1.3.0"
+val appVersionName = "1.4.0"
 
 android {
     namespace = "com.easydict"
@@ -14,7 +14,7 @@ android {
         applicationId = "com.easydict"
         minSdk = 26
         targetSdk = 34
-        versionCode = 27
+        versionCode = 28
         versionName = appVersionName
     }
 
@@ -88,6 +88,9 @@ dependencies {
 
     // 词条 HTML 的结构化抽取
     implementation("org.jsoup:jsoup:1.18.3")
+
+    // 日语形态素分析引擎（Apache-2.0）；词典数据不随 APK 打包，由用户在日语设置页按需下载
+    implementation("com.worksap.nlp:sudachi:0.8.2")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

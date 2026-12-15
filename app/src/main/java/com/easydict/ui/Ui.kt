@@ -7,6 +7,7 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import com.easydict.R
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -107,8 +108,10 @@ object Ui {
     fun relativeTime(context: Context, time: Long): String {
         val now = System.currentTimeMillis()
         val diff = now - time
-        if (diff < 60_000L) return "刚刚"
-        if (diff < 3_600_000L) return "${diff / 60_000L} 分钟前"
+        if (diff < 60_000L) return context.getString(R.string.time_just_now)
+        if (diff < 3_600_000L) {
+            return context.getString(R.string.time_minutes_ago, diff / 60_000L)
+        }
 
         val target = Calendar.getInstance().apply { timeInMillis = time }
         val today = Calendar.getInstance()
@@ -120,12 +123,27 @@ object Ui {
 
         val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
         return when {
-            sameDay(target, today) -> "今天 ${timeFormat.format(Date(time))}"
-            sameDay(target, yesterday) -> "昨天 ${timeFormat.format(Date(time))}"
+            sameDay(target, today) ->
+                context.getString(R.string.time_today, timeFormat.format(Date(time)))
+            sameDay(target, yesterday) ->
+                context.getString(R.string.time_yesterday, timeFormat.format(Date(time)))
             target.get(Calendar.YEAR) == today.get(Calendar.YEAR) ->
-                SimpleDateFormat("M月d日", Locale.getDefault()).format(Date(time))
-            else -> SimpleDateFormat("yyyy年M月d日", Locale.getDefault()).format(Date(time))
+                SimpleDateFormat(
+                    context.getString(R.string.time_date_pattern),
+                    Locale.getDefault()
+                ).format(Date(time))
+            else -> SimpleDateFormat(
+                context.getString(R.string.time_date_pattern_year),
+                Locale.getDefault()
+            ).format(Date(time))
         }
+    }
+
+    /** 在线翻译入口展示的查询词：超过 16 个字符时截断并加省略号。 */
+    fun truncateForEntry(text: String, maxChars: Int = 16): String {
+        if (text.codePointCount(0, text.length) <= maxChars) return text
+        val end = text.offsetByCodePoints(0, maxChars)
+        return text.substring(0, end) + "…"
     }
 
     fun formatSize(bytes: Long): String {

@@ -32,7 +32,6 @@ import com.easydict.anki.AnkiAudio
 import com.easydict.anki.AnkiDroidClient
 import com.easydict.anki.AnkiNote
 import com.easydict.anki.AnkiPrefs
-import com.easydict.data.Deinflector
 import com.easydict.data.DictionaryManager
 import com.easydict.data.HistoryDb
 import com.easydict.data.LookupEntry
@@ -40,6 +39,7 @@ import com.easydict.data.LookupResult
 import com.easydict.data.OnlineEngine
 import com.easydict.data.OnlineEngines
 import com.easydict.data.OnlineTranslator
+import com.easydict.data.SudachiTokenizer
 import com.easydict.databinding.ActivityProcessTextBinding
 import com.easydict.ui.DictResources
 import com.easydict.ui.EntryRenderer
@@ -326,6 +326,12 @@ class ProcessTextActivity : AppCompatActivity() {
     /** 在线结果页的剪刀：扫描句子中的可查词及其原型。 */
     private fun showWordPicker() {
         val sentence = onlineSentence ?: return
+        // 日语（含假名）的分词由 Sudachi 提供；词典未下载时提示并跳到日语设置页。
+        if (sentence.any { it in '\u3040'..'\u30FF' } && !SudachiTokenizer.isReady(this)) {
+            Toast.makeText(this, R.string.sudachi_need_download, Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, JapaneseSettingsActivity::class.java))
+            return
+        }
         io.execute {
             val picks = manager.sentencePicks(this, sentence)
             main.post {
@@ -464,7 +470,7 @@ class ProcessTextActivity : AppCompatActivity() {
         val message = when {
             tag == Pronouncer.FAILED -> getString(R.string.tts_speak_failed)
             tag.isBlank() -> getString(R.string.tts_no_language)
-            else -> getString(R.string.tts_unsupported, TtsLanguages.label(tag))
+            else -> getString(R.string.tts_unsupported, TtsLanguages.label(this, tag))
         }
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
@@ -510,7 +516,7 @@ class ProcessTextActivity : AppCompatActivity() {
         binding.sheetMessage.movementMethod = null
         binding.sheetMessage.text = getString(R.string.online_translating, word)
         io.execute {
-            val outcome = OnlineTranslator.translate(engine, word)
+            val outcome = OnlineTranslator.translate(this, engine, word)
             main.post {
                 if (isFinishing || isDestroyed) return@post
                 outcome.onSuccess { showOnlineResult(word, engine, it) }

@@ -53,14 +53,14 @@ object UpdateManager {
         val app = context.applicationContext
         executor.execute {
             val result = runCatching {
-                val info = fetchLatest()
+                val info = fetchLatest(app)
                 if (info != null && isNewer(info.version, BuildConfig.VERSION_NAME)) {
                     Result.Available(info)
                 } else {
                     Result.UpToDate
                 }
             }.getOrElse { error ->
-                Result.Error(error.message ?: "网络错误")
+                Result.Error(error.message ?: app.getString(R.string.error_network))
             }
             main.post { callback(result) }
         }
@@ -78,17 +78,17 @@ object UpdateManager {
                     .header("User-Agent", "EasyDict")
                     .build()
                 client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) error("下载失败：HTTP ${response.code}")
-                    val body = response.body ?: error("下载失败：响应为空")
+                    if (!response.isSuccessful) error(app.getString(R.string.error_http, response.code))
+                    val body = response.body ?: error(app.getString(R.string.error_empty_response))
                     file.outputStream().use { output ->
                         body.byteStream().copyTo(output)
                     }
                 }
-                if (file.length() < 100_000) error("安装包不完整")
+                if (file.length() < 100_000) error(app.getString(R.string.error_incomplete_apk))
                 val header = ByteArray(2)
                 file.inputStream().use { it.read(header) }
                 if (header[0] != 'P'.code.toByte() || header[1] != 'K'.code.toByte()) {
-                    error("下载内容不是有效的 APK")
+                    error(app.getString(R.string.error_not_apk))
                 }
                 file
             }
@@ -123,18 +123,18 @@ object UpdateManager {
         return true
     }
 
-    private fun fetchLatest(): ReleaseInfo? {
+    private fun fetchLatest(app: Context): ReleaseInfo? {
         val request = Request.Builder()
             .url(API_URL)
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "EasyDict")
             .build()
         client.newCall(request).execute().use { response ->
-            if (response.code == 404) error("仓库还没有发布版本")
-            if (!response.isSuccessful) error("检查更新失败：HTTP ${response.code}")
+            if (response.code == 404) error(app.getString(R.string.error_no_release))
+            if (!response.isSuccessful) error(app.getString(R.string.error_http, response.code))
             val json = JSONObject(response.body?.string().orEmpty())
             val version = json.optString("tag_name").removePrefix("v").removePrefix("V")
-            if (version.isBlank()) error("发布信息缺少版本号")
+            if (version.isBlank()) error(app.getString(R.string.error_no_version))
             val notes = json.optString("body")
             val assets = json.optJSONArray("assets") ?: JSONArray()
             var apkUrl = ""
@@ -145,7 +145,7 @@ object UpdateManager {
                     break
                 }
             }
-            if (apkUrl.isBlank()) error("该版本没有提供 APK 安装包")
+            if (apkUrl.isBlank()) error(app.getString(R.string.error_no_apk))
             return ReleaseInfo(version, notes, apkUrl)
         }
     }

@@ -20,7 +20,10 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.easydict.EntryActivity
+import com.easydict.OnlineEnginesActivity
+import com.easydict.R
 import com.easydict.data.DictionaryManager
+import com.easydict.data.OnlineEngines
 import com.easydict.databinding.OverlayQueryBinding
 import com.easydict.ui.SuggestionAdapter
 import com.easydict.ui.Ui
@@ -121,6 +124,7 @@ class QuickQueryActivity : AppCompatActivity() {
                 false
             }
         }
+        binding.overlayOnlineEntry.setOnClickListener { openOnlineTranslate() }
 
         focusInput()
         animateIn()
@@ -171,15 +175,26 @@ class QuickQueryActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun openEntry(word: String) {
+    private fun openEntry(word: String, online: Boolean = false) {
         val query = word.trim()
         if (query.isEmpty()) return
         hideSuggestions()
         hideKeyboard()
-        startActivity(
-            Intent(this, EntryActivity::class.java)
-                .putExtra(EntryActivity.EXTRA_WORD, query)
-        )
+        val intent = Intent(this, EntryActivity::class.java)
+            .putExtra(EntryActivity.EXTRA_WORD, query)
+        if (online) intent.putExtra(EntryActivity.EXTRA_AUTO_ONLINE, true)
+        startActivity(intent)
+    }
+
+    /** 联想为空时的「在线翻译」入口：有引擎直接带标记进结果页，没有则先去配置引擎。 */
+    private fun openOnlineTranslate() {
+        val query = binding.overlayInput.text?.toString()?.trim().orEmpty()
+        if (query.isEmpty()) return
+        if (OnlineEngines.firstEnabled(this) == null) {
+            startActivity(Intent(this, OnlineEnginesActivity::class.java))
+            return
+        }
+        openEntry(query, online = true)
     }
 
     private fun focusInput() {
@@ -211,7 +226,7 @@ class QuickQueryActivity : AppCompatActivity() {
             io.execute {
                 val suggestions = manager.suggestWithLemmas(this@QuickQueryActivity, query, SUGGEST_LIMIT)
                 main.post {
-                    if (token == suggestToken && !isFinishing) showSuggestions(suggestions)
+                    if (token == suggestToken && !isFinishing) showSuggestions(suggestions, query)
                 }
             }
         }
@@ -219,18 +234,33 @@ class QuickQueryActivity : AppCompatActivity() {
         main.postDelayed(runnable, 140)
     }
 
-    private fun showSuggestions(words: List<String>) {
+    private fun showSuggestions(words: List<String>, query: String) {
         if (words.isEmpty()) {
             hideSuggestions()
+            showOnlineEntry(query)
             return
         }
         suggestionAdapter.submitList(words)
+        binding.overlayOnlineEntry.visibility = View.GONE
         binding.overlaySuggestions.visibility = View.VISIBLE
+    }
+
+    /** 没有任何联想时，在联想框下给出「在线翻译 xxx」入口。 */
+    private fun showOnlineEntry(query: String) {
+        val text = query.trim()
+        if (text.isEmpty()) {
+            binding.overlayOnlineEntry.visibility = View.GONE
+            return
+        }
+        binding.overlayOnlineEntry.text =
+            getString(R.string.online_translate_word, Ui.truncateForEntry(text))
+        binding.overlayOnlineEntry.visibility = View.VISIBLE
     }
 
     private fun hideSuggestions() {
         suggestToken++
         suggestionAdapter.submitList(emptyList())
         binding.overlaySuggestions.visibility = View.GONE
+        binding.overlayOnlineEntry.visibility = View.GONE
     }
 }

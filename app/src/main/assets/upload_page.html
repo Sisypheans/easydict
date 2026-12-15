@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>EasyDict</title>
+<style>
+:root { color-scheme: light dark; --bg:#f4f5f7; --card:#fff; --ink:#111114; --sub:#8a8f98; --line:#d9dce2; --accent:#3478f6; --accent-soft:#eaf1fe; --ok:#1e7a45; --err:#e5484d; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#16171a; --card:#212327; --ink:#f2f3f5; --sub:#9aa0aa; --line:#3a3d44; --accent:#6ba1ff; --accent-soft:#25324a; --ok:#5bc98a; --err:#ff7a7f; }
+}
+* { box-sizing: border-box; }
+body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; display:flex; align-items:flex-start; justify-content:center; padding:32px 16px; }
+.card { width:100%; max-width:560px; background:var(--card); border-radius:18px; padding:28px 24px 24px; box-shadow:0 8px 30px rgba(0,0,0,.08); }
+h1 { margin:0 0 6px; font-size:20px; }
+.subtitle { margin:0 0 20px; color:var(--sub); font-size:14px; line-height:1.5; }
+.drop { border:2px dashed var(--line); border-radius:14px; padding:32px 16px; text-align:center; transition:border-color .15s, background .15s; }
+.drop.over { border-color:var(--accent); background:var(--accent-soft); }
+.drop svg { width:36px; height:36px; color:var(--accent); }
+.drop-title { margin:10px 0 4px; font-size:16px; font-weight:600; }
+.drop-hint { margin:0 0 16px; color:var(--sub); font-size:13px; }
+button { appearance:none; border:0; border-radius:10px; padding:10px 18px; font-size:14px; font-weight:600; cursor:pointer; background:var(--accent); color:#fff; }
+button:hover { filter:brightness(1.05); }
+ul.files { list-style:none; margin:18px 0 0; padding:0; display:flex; flex-direction:column; gap:6px; }
+li.file { padding:10px 12px; border-radius:10px; background:var(--bg); }
+.file-head { display:flex; gap:10px; align-items:baseline; }
+.file-name { flex:1; font-size:14px; word-break:break-all; }
+.file-state { font-size:12px; color:var(--sub); white-space:nowrap; }
+li.file.done .file-state { color:var(--ok); }
+li.file.error .file-state { color:var(--err); }
+.bar { height:4px; border-radius:2px; background:var(--line); margin-top:8px; overflow:hidden; }
+.fill { height:100%; width:0; background:var(--accent); transition:width .1s linear; }
+li.file.done .fill { background:var(--ok); }
+li.file.error .fill { background:var(--err); }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>EasyDict</h1>
+  <p class="subtitle" id="subtitle"></p>
+  <div class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <div class="drop-title" id="dropTitle"></div>
+    <p class="drop-hint" id="dropHint"></p>
+    <button type="button" id="pickBtn"></button>
+    <input type="file" id="picker" multiple accept=".mdx,.mdd,.css,.js" hidden>
+  </div>
+  <ul class="files" id="files"></ul>
+</main>
+<script>
+(function () {
+  var I18N = __I18N__;
+  var UPLOAD_URL = "__UPLOAD_URL__";
+  var ALLOWED = { mdx: 0, mdd: 1, css: 2, js: 3 };
+
+  function $(id) { return document.getElementById(id); }
+  function t(key, vars) {
+    var s = I18N[key] || key;
+    if (vars) {
+      Object.keys(vars).forEach(function (k) { s = s.split('{' + k + '}').join(vars[k]); });
+    }
+    return s;
+  }
+  function extOf(name) {
+    var i = name.lastIndexOf('.');
+    return i < 0 ? '' : name.slice(i + 1).toLowerCase();
+  }
+
+  $('subtitle').textContent = t('subtitle');
+  $('dropTitle').textContent = t('dropTitle');
+  $('dropHint').textContent = t('dropHint');
+  $('pickBtn').textContent = t('pick');
+
+  var listEl = $('files');
+  var queue = [];
+  var uploading = false;
+
+  function addRow(file, stateText) {
+    var li = document.createElement('li');
+    li.className = 'file';
+    var head = document.createElement('div');
+    head.className = 'file-head';
+    var name = document.createElement('div');
+    name.className = 'file-name';
+    name.textContent = file.name;
+    var state = document.createElement('div');
+    state.className = 'file-state';
+    state.textContent = stateText || t('waiting');
+    head.appendChild(name);
+    head.appendChild(state);
+    var bar = document.createElement('div');
+    bar.className = 'bar';
+    var fill = document.createElement('div');
+    fill.className = 'fill';
+    bar.appendChild(fill);
+    li.appendChild(head);
+    li.appendChild(bar);
+    listEl.appendChild(li);
+    return { li: li, name: name, state: state, fill: fill };
+  }
+
+  function addFiles(fileList) {
+    var batch = [];
+    Array.prototype.forEach.call(fileList, function (file) {
+      var ext = extOf(file.name);
+      if (!(ext in ALLOWED)) {
+        var bad = addRow(file, t('failed', { e: t('unsupported') }));
+        bad.li.className = 'file error';
+        bad.fill.style.width = '100%';
+        return;
+      }
+      batch.push({ file: file, prio: ALLOWED[ext] });
+    });
+    // 与本地导入一致：先传词库，再传资源库、样式与脚本
+    batch.sort(function (a, b) { return a.prio - b.prio; });
+    batch.forEach(function (item) {
+      item.row = addRow(item.file, t('waiting'));
+      queue.push(item);
+    });
+    pump();
+  }
+
+  function pump() {
+    if (uploading) return;
+    var item = queue.shift();
+    if (!item) return;
+    uploading = true;
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', UPLOAD_URL + '?name=' + encodeURIComponent(item.file.name), true);
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    xhr.upload.onprogress = function (e) {
+      if (!e.lengthComputable) return;
+      var pct = Math.min(100, Math.round(e.loaded / e.total * 100));
+      item.row.state.textContent = t('uploading', { p: pct });
+      item.row.fill.style.width = pct + '%';
+    };
+    xhr.onload = function () {
+      var ok = false;
+      var saved = item.file.name;
+      var err = 'HTTP ' + xhr.status;
+      try {
+        var res = JSON.parse(xhr.responseText || '{}');
+        ok = xhr.status === 200 && res.ok === true;
+        if (res.name) saved = res.name;
+        if (res.error) err = res.error;
+      } catch (e) {}
+      if (ok) {
+        item.row.li.className = 'file done';
+        item.row.name.textContent = saved;
+        item.row.state.textContent = t('done');
+      } else {
+        item.row.li.className = 'file error';
+        item.row.state.textContent = t('failed', { e: err });
+      }
+      item.row.fill.style.width = '100%';
+      uploading = false;
+      pump();
+    };
+    xhr.onerror = function () {
+      item.row.li.className = 'file error';
+      item.row.state.textContent = t('failed', { e: t('network') });
+      item.row.fill.style.width = '100%';
+      uploading = false;
+      pump();
+    };
+    xhr.send(item.file);
+  }
+
+  $('pickBtn').addEventListener('click', function () { $('picker').click(); });
+  $('picker').addEventListener('change', function (e) {
+    if (e.target.files && e.target.files.length) addFiles(e.target.files);
+    e.target.value = '';
+  });
+
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { e.preventDefault(); });
+  });
+  document.addEventListener('drop', function (e) { e.preventDefault(); });
+
+  var drop = $('drop');
+  var dragDepth = 0;
+  drop.addEventListener('dragenter', function (e) {
+    e.preventDefault();
+    dragDepth++;
+    drop.classList.add('over');
+  });
+  drop.addEventListener('dragover', function (e) { e.preventDefault(); });
+  drop.addEventListener('dragleave', function () {
+    dragDepth--;
+    if (dragDepth <= 0) { dragDepth = 0; drop.classList.remove('over'); }
+  });
+  drop.addEventListener('drop', function (e) {
+    e.preventDefault();
+    dragDepth = 0;
+    drop.classList.remove('over');
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      addFiles(e.dataTransfer.files);
+    }
+  });
+})();
+</script>
+</body>
+</html>

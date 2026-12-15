@@ -348,7 +348,7 @@ class TtsSettingsActivity : AppCompatActivity() {
         }
         for (tag in languages) {
             val row = ItemTtsLanguageBinding.inflate(layoutInflater, binding.languageContainer, false)
-            val label = TtsLanguages.label(tag)
+            val label = TtsLanguages.label(this, tag)
             row.languageName.text =
                 if (engine == TtsPrefs.ENGINE_LOCAL && !isLocallySupported(tag)) {
                     getString(R.string.tts_language_unsupported, label)
@@ -362,7 +362,7 @@ class TtsSettingsActivity : AppCompatActivity() {
                     val message = if (reason == Pronouncer.FAILED) {
                         getString(R.string.tts_speak_failed)
                     } else {
-                        getString(R.string.tts_unsupported, TtsLanguages.label(reason))
+                        getString(R.string.tts_unsupported, TtsLanguages.label(this@TtsSettingsActivity, reason))
                     }
                     toast(message)
                 }
@@ -459,7 +459,7 @@ class TtsSettingsActivity : AppCompatActivity() {
             toast(R.string.tts_all_languages_added)
             return
         }
-        val labels = options.map { it.label }.toTypedArray()
+        val labels = options.map { TtsLanguages.label(this, it.tag) }.toTypedArray()
         val checked = BooleanArray(options.size)
         AlertDialog.Builder(this)
             .setTitle(R.string.tts_add_language)

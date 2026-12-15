@@ -6,12 +6,14 @@ import org.json.JSONObject
 import java.util.Locale
 
 /**
- * 词形还原与句子分词。
+ * 英文词形还原与通用切词。
  *
- * 规则表直接来自 Yomitan（GPL-3.0）的 MultiLanguageTransformer：
- * assets/deinflect_ja.json / deinflect_en.json 从
- * ext/js/language/ja/japanese-transforms.js 与 en/english-transforms.js 导出，
- * 条件位与广度优先转换逻辑保持一致，不再手写词形规则。
+ * 规则表来自 Yomitan（GPL-3.0）的 MultiLanguageTransformer：
+ * assets/deinflect_en.json 从 ext/js/language/en/english-transforms.js 导出，
+ * 条件位与广度优先转换逻辑保持一致。
+ *
+ * 日语的分词与变形还原已改用 Sudachi（见 [SudachiTokenizer] / [DictionaryManager.sentencePicks]），
+ * 这里不再保留日语规则。
  */
 object Deinflector {
 
@@ -22,33 +24,25 @@ object Deinflector {
     private val LATIN_WORD = Regex("[A-Za-z][A-Za-z'’-]*")
     private val cache = HashMap<String, InflectionRules>()
 
-    /** 从整句里切出单词，用于句子分词。 */
+    /** 从整句里切出单词，用于非日语（无假名）句子的分词。 */
     fun words(sentence: String): List<String> =
         if (sentence.any { it.isCjk() }) cjkWords(sentence)
         else LATIN_WORD.findAll(sentence).map { it.value }.toList()
 
-    /** 按可信度返回可能的原型，原词本身不会包含在内。 */
+    /** 按可信度返回可能的原型（仅英文），原词本身不会包含在内。 */
     fun lemmas(context: Context, word: String): List<String> {
         val w = word.trim()
         if (w.isEmpty()) return emptyList()
-        val lang = when {
-            w.any { it.isKana() } -> "ja"
-            w.all { it in 'a'..'z' || it in 'A'..'Z' || it == '\'' || it == '-' } -> "en"
-            else -> return emptyList()
-        }
-        return descriptor(context, lang).transform(w)
+        if (!w.all { it in 'a'..'z' || it in 'A'..'Z' || it == '\'' || it == '-' }) return emptyList()
+        return descriptor(context, "en").transform(w)
     }
-
-    /** 取最可信的原型；没有规则命中时返回原词。 */
-    fun baseForm(context: Context, word: String): String =
-        lemmas(context, word).firstOrNull() ?: word
 
     // ---------------- 分词 ----------------
 
     private fun cjkWords(sentence: String): List<String> {
         val locale = when {
-            sentence.any { it.isKana() } -> Locale.JAPANESE
             sentence.any { it in '\uAC00'..'\uD7AF' } -> Locale.KOREAN
+            sentence.any { it in '\u3040'..'\u30FF' } -> Locale.JAPANESE
             else -> Locale.CHINESE
         }
         val iterator = BreakIterator.getWordInstance(locale)
@@ -67,9 +61,7 @@ object Deinflector {
         return out
     }
 
-    // ---------------- Yomitan 规则引擎 ----------------
-
-    internal fun rules(context: Context, lang: String): InflectionRules = descriptor(context, lang)
+    // ---------------- Yomitan 规则引擎（英文） ----------------
 
     private fun descriptor(context: Context, lang: String): InflectionRules = synchronized(cache) {
         cache.getOrPut(lang) {
@@ -207,8 +199,6 @@ internal class InflectionRules(raw: String) {
 
     private fun String.isSingleHiragana(): Boolean =
         length == 1 && this[0] in '\u3040'..'\u309F'
-
-    private fun Char.isKana(): Boolean = this in '\u3040'..'\u30FF'
 
     private fun Char.isCjk(): Boolean =
         this in '\u3040'..'\u30FF' || this in '\u4E00'..'\u9FFF' || this in '\uAC00'..'\uD7AF'
